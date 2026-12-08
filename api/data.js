@@ -8,7 +8,7 @@ module.exports = async (req, res) => {
     if (req.method === 'PUT') {
       const b = req.body;
       if (!b || !Array.isArray(b.projects) || !Array.isArray(b.tasks) || !Array.isArray(b.risks)) return res.status(400).json({ error: 'format data tidak valid' });
-      const s = JSON.stringify({ projects: b.projects, tasks: b.tasks, risks: b.risks, mils: Array.isArray(b.mils) ? b.mils : [] });
+      const s = JSON.stringify({ projects: b.projects, tasks: b.tasks, risks: b.risks, mils: Array.isArray(b.mils) ? b.mils : [], hist: Array.isArray(b.hist) ? b.hist.slice(-400) : [] });
       if (s.length > 500000) return res.status(413).json({ error: 'data terlalu besar' });
       await redis('SET', key, s);
       return res.json({ ok: true });
