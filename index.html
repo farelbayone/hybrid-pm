@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hybrid PM – Dashboard Portfolio Proyek</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+<style>
+:root{--bg:#eef2ef;--pn:#fff;--tx:#1d2b24;--mu:#66756d;--ln:#dbe3de;--g:#17613f;--g2:#0f4a2f;--ac:#f08c00;--ok:#2f9e5e;--wr:#e8a317;--bad:#d6393b;--sb:#14573a}
+@media(prefers-color-scheme:dark){:root{--bg:#121816;--pn:#1b2420;--tx:#e6eee9;--mu:#93a49a;--ln:#2b3832;--g:#3fbf80;--g2:#2a8f5e;--sb:#0e3526}}
+*{box-sizing:border-box}html,body{margin:0}
+body{font:14px/1.45 "Segoe UI",system-ui,Arial,sans-serif;background:var(--bg);color:var(--tx);display:flex;min-height:100vh}
+aside{width:210px;background:var(--sb);color:#e8f3ec;padding:16px 12px;position:sticky;top:0;height:100vh;flex-shrink:0}
+aside h1{font-size:17px;margin:0 6px 2px}aside small{opacity:.7;margin:0 6px;display:block;margin-bottom:18px}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;padding:9px 10px;border-radius:6px;font:inherit;cursor:pointer}
+nav button:hover{background:#ffffff18}nav button.on{background:#fff;color:var(--g2);font-weight:600}
+.side-foot{position:absolute;bottom:14px;left:12px;right:12px;display:grid;gap:6px}
+.side-foot button{background:#ffffff1c;border:0;color:#fff;padding:7px;border-radius:6px;cursor:pointer;font:inherit}
+main{flex:1;padding:20px 24px;min-width:0}
+header.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h2{margin:0;font-size:22px}.sub{color:var(--mu);font-size:13px}
+.grid{display:grid;gap:12px}.k{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:12px}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:14px}
+.card h3{margin:0 0 10px;font-size:14px}
+.kpi b{font-size:28px;display:block;line-height:1.1}.kpi span{color:var(--mu);font-size:12px}
+.kpi.alert{background:var(--bad);color:#fff;border-color:var(--bad)}.kpi.alert span{color:#ffe3e3}
+.two{grid-template-columns:3fr 2fr}.two2{grid-template-columns:1fr 1fr}
+@media(max-width:900px){body{flex-direction:column}aside{width:100%;height:auto;position:static;padding:10px}.side-foot{position:static;display:flex;margin-top:8px}nav{display:flex;flex-wrap:wrap}nav button{width:auto}.two,.two2{grid-template-columns:1fr}main{padding:14px}}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--mu);font-weight:600;padding:6px;border-bottom:1px solid var(--ln)}td{padding:7px 6px;border-bottom:1px solid var(--ln);vertical-align:middle}
+.wrap{overflow-x:auto}
+.bar{background:var(--ln);border-radius:4px;height:10px;min-width:70px;overflow:hidden}.bar i{display:block;height:100%;background:var(--g)}
+.tag{padding:2px 8px;border-radius:10px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.On{background:#d8f3e3;color:#17613f}.At{background:#fff1cc;color:#8a6100}.Off{background:#ffd9d9;color:#a11}.Done{background:#dde7ff;color:#244a9e}
+.tag.Tinggi{background:#ffd9d9;color:#a11}.tag.Sedang{background:#fff1cc;color:#8a6100}.tag.Rendah{background:#d8f3e3;color:#17613f}
+button.b{background:var(--g);color:#fff;border:0;padding:7px 14px;border-radius:6px;cursor:pointer;font:inherit}
+button.b.s{background:none;color:var(--g);border:1px solid var(--ln);padding:3px 9px;font-size:12px}button.b.s.d{color:var(--bad)}
+.kan{grid-template-columns:repeat(3,1fr)}@media(max-width:700px){.kan{grid-template-columns:1fr}}
+.col{background:var(--bg);border-radius:8px;padding:10px;min-height:140px}.col h4{margin:0 0 8px}
+.tk{background:var(--pn);border:1px solid var(--ln);border-radius:6px;padding:9px;margin-bottom:8px;font-size:13px}.tk small{color:var(--mu);display:block}.tk div{margin-top:6px;display:flex;gap:4px}
+dialog{border:1px solid var(--ln);border-radius:10px;background:var(--pn);color:var(--tx);padding:18px;width:min(420px,92vw)}
+dialog::backdrop{background:#0008}label{display:block;margin:8px 0 2px;font-size:12px;color:var(--mu)}
+input,select{width:100%;padding:7px;border:1px solid var(--ln);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit}
+:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.row{display:flex;gap:8px;align-items:center}.bl{display:grid;grid-template-columns:80px 1fr 60px;gap:8px;align-items:center;margin:6px 0;font-size:12px}
+.empty{color:var(--mu);padding:18px;text-align:center}
+</style>
+</head>
+<body>
+<aside>
+  <h1>HYBRID PM</h1><small>Waterfall + Kanban</small>
+  <nav id="nav"></nav>
+  <div class="side-foot">
+    <div id="who"></div>
+    <button onclick="exp()">Ekspor data (JSON)</button>
+    <button onclick="$('#imp').click()">Impor data</button>
+    <button onclick="reset()">Reset contoh data</button>
+    <input id="imp" type="file" accept=".json" hidden>
+  </div>
+</aside>
+<main id="app"></main>
+<dialog id="dlg"><form id="frm" method="dialog"></form></dialog>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const rp=n=>'Rp '+(+n).toLocaleString('id-ID')+' jt';
+const fmt=d=>new Date(d).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
+const T=new Date(); T.setHours(0,0,0,0);
+
+function seed(){
+  const P=(code,name,pm,s,e,bud,act,pr,ph)=>({id:uid(),code,name,pm,start:s,end:e,budget:bud,actual:act,progress:pr,phase:ph});
+  const p=[P('HRIS','Implementasi HRIS (Payroll & Absensi)','Sari','2026-06-01','2027-02-28',1200,780,58,'Eksekusi'),
+  P('EPROC','Implementasi Aplikasi e-Procurement','Andi','2026-07-01','2027-03-31',900,610,46,'Eksekusi'),
+  P('CLOUD','Migrasi Data Center ke Cloud','Hendra','2026-05-01','2027-01-31',2500,1900,40,'Eksekusi'),
+  P('MOBILE','Aplikasi Mobile Field Service','Budi','2026-09-01','2027-04-30',800,300,35,'Desain'),
+  P('CYBER','Penguatan Keamanan Siber (ISO 27001)','Tasya','2026-10-01','2027-06-30',650,150,12,'Inisiasi'),
+  P('BI','Dashboard BI Manajemen','Dimas','2026-08-01','2027-01-15',400,310,70,'Pengujian'),
+  P('EDOC','Digitalisasi Dokumen & Arsip','Rina','2026-04-01','2026-12-31',500,430,88,'Penutupan')];
+  const tm=['Dimas Wijaya','Hendra Putra','Yogi Pratama','Budi Santoso','Nadia Putri','Tasya Indah','Vivian Eka','Sari Dewi'];
+  const k=['Todo','Doing','Done'],tasks=[];
+  p.forEach((x,i)=>['Analisis kebutuhan','Konfigurasi sistem','UAT dengan user','Pelatihan pengguna'].forEach((n,j)=>tasks.push({id:uid(),pid:x.id,name:n+' '+x.code,owner:tm[(i+j)%8],due:new Date(T.getTime()+((i*3+j*5)-9)*864e5).toISOString().slice(0,10),status:k[(i+j)%3],hours:8+((i*7+j*5)%30)})));
+  const risks=[{id:uid(),pid:p[2].id,desc:'Downtime saat cutover melebihi jendela',level:'Tinggi',status:'Terbuka'},{id:uid(),pid:p[1].id,desc:'Vendor terlambat integrasi API',level:'Sedang',status:'Terbuka'},{id:uid(),pid:p[4].id,desc:'Kekurangan tenaga auditor internal',level:'Sedang',status:'Terbuka'},{id:uid(),pid:p[0].id,desc:'Resistensi user terhadap absensi baru',level:'Rendah',status:'Mitigasi'}];
+  return{projects:p,tasks,risks};
+}
+let S=seed(),tmr;
+const save=()=>{clearTimeout(tmr);tmr=setTimeout(()=>fetch('/api/data',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)}).then(r=>{if(!r.ok)throw 0}).catch(()=>alert('Gagal menyimpan ke server. Coba muat ulang atau masuk lagi.')),400)};
+let view='dash';
+
+// ---- hitungan ----
+const D=s=>new Date(s).getTime();
+const planned=p=>Math.round(Math.max(0,Math.min(1,(T-D(p.start))/(D(p.end)-D(p.start))))*100);
+const status=p=>{if(+p.progress>=100)return['Done','Selesai'];const g=planned(p)-p.progress;return g>20?['Off','Off Track']:g>8?['At','At Risk']:['On','On Track']};
+const pname=id=>(S.projects.find(p=>p.id==id)||{code:'-'}).code;
+const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0;
+
+// ---- tampilan ----
+const NAV=[['dash','Dashboard'],['proj','Proyek'],['kan','Kanban Board'],['risk','Risiko']];
+function render(){
+  $('#nav').innerHTML=NAV.map(([k,t])=>`<button class="${k==view?'on':''}" onclick="go('${k}')">${t}</button>`).join('');
+  $('#app').innerHTML=({dash,proj,kan,risk})[view]();
+}
+const go=v=>{view=v;render()};
+const head=(t,s,btn)=>`<header class="top"><div><h2>${t}</h2><div class="sub">${s}</div></div>${btn||''}</header>`;
+
+function dash(){
+  const P=S.projects,pr=avg(P.map(p=>+p.progress)),B=P.reduce((a,p)=>a+ +p.budget,0),A=P.reduce((a,p)=>a+ +p.actual,0);
+  const off=P.filter(p=>status(p)[0]=='Off').length,openR=S.risks.filter(r=>r.status!='Selesai').length;
+  const over=S.tasks.filter(t=>t.status!='Done'&&D(t.due)<T).length,done=S.tasks.filter(t=>t.status=='Done').length;
+  const owners={};S.tasks.filter(t=>t.status!='Done').forEach(t=>owners[t.owner]=(owners[t.owner]||0)+ +t.hours);
+  const ow=Object.entries(owners).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...ow.map(o=>o[1])),mb=Math.max(1,...P.map(p=>Math.max(p.budget,p.actual)));
+  return head('Dashboard Portofolio',`${P.length} proyek · data per ${fmt(T)}`)+`
+  <div class="grid k">
+   <div class="card kpi"><b>${P.length}</b><span>Total proyek</span></div>
+   <div class="card kpi"><b>${pr}%</b><span>Progres rata-rata</span></div>
+   <div class="card kpi"><b>${B?Math.round(A/B*100):0}%</b><span>Budget terpakai (${rp(A)} dari ${rp(B)})</span></div>
+   <div class="card kpi"><b>${openR}</b><span>Risiko terbuka</span></div>
+   <div class="card kpi"><b>${over}</b><span>Task terlambat</span></div>
+   <div class="card kpi"><b>${done}</b><span>Task selesai</span></div>
+   <div class="card kpi ${off?'alert':''}"><b>${off}</b><span>Proyek off track</span></div>
+  </div>
+  <div class="grid two">
+   <div class="card"><h3>Status semua proyek</h3><div class="wrap"><table><tr><th>Kode</th><th>Proyek</th><th>PM</th><th>Progres</th><th>Rencana</th><th>Status</th></tr>
+   ${P.map(p=>{const[c,l]=status(p);return`<tr><td><b>${esc(p.code)}</b></td><td>${esc(p.name)}</td><td>${esc(p.pm)}</td><td><div class="row"><div class="bar"><i style="width:${p.progress}%"></i></div>${p.progress}%</div></td><td>${planned(p)}%</td><td><span class="tag ${c}">${l}</span></td></tr>`}).join('')||'<tr><td colspan=6 class="empty">Belum ada proyek.</td></tr>'}</table></div></div>
+   <div class="card"><h3>Kurva S portofolio – rencana vs aktual</h3>${scurve()}</div>
+  </div>
+  <div class="grid two2" style="margin-top:12px">
+   <div class="card"><h3>Budget vs biaya aktual (juta Rp)</h3>${P.map(p=>`<div class="bl"><b>${esc(p.code)}</b><div><div class="bar" style="margin-bottom:3px"><i style="width:${p.budget/mb*100}%;background:#9bb5a8"></i></div><div class="bar"><i style="width:${p.actual/mb*100}%;background:${p.actual>p.budget?'var(--bad)':'var(--g)'}"></i></div></div><span>${p.actual}/${p.budget}</span></div>`).join('')}<div class="sub">Abu-abu = budget · hijau = aktual · merah = melebihi budget</div></div>
+   <div class="card"><h3>Beban kerja tim (jam, task belum selesai)</h3>${ow.map(([n,h])=>`<div class="bl" style="grid-template-columns:110px 1fr 40px"><span>${esc(n)}</span><div class="bar"><i style="width:${h/mx*100}%;background:var(--ac)"></i></div><span>${h}</span></div>`).join('')||'<div class="empty">Tidak ada task aktif.</div>'}</div>
+  </div>`;
+}
+function scurve(){
+  const P=S.projects;if(!P.length)return'<div class="empty">Tambahkan proyek dulu.</div>';
+  const s=Math.min(...P.map(p=>D(p.start))),e=Math.max(...P.map(p=>D(p.end))),N=24,W=480,H=220,m=30;
+  const pl=t=>avg(P.map(p=>Math.max(0,Math.min(1,(t-D(p.start))/(D(p.end)-D(p.start)))*100)));
+  const pT=pl(T),k=pT?avg(P.map(p=>+p.progress))/pT:1,X=t=>m+(t-s)/(e-s)*(W-m-8),Y=v=>H-20-v/100*(H-34);
+  let a='',b='';for(let i=0;i<=N;i++){const t=s+(e-s)*i/N;a+=(i?'L':'M')+X(t).toFixed(1)+','+Y(pl(t)).toFixed(1);if(t<=T)b+=(b?'L':'M')+X(t).toFixed(1)+','+Y(Math.min(100,pl(t)*k)).toFixed(1)}
+  const g=[0,25,50,75,100].map(v=>`<line x1="${m}" x2="${W-8}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--ln)"/><text x="2" y="${Y(v)+4}" font-size="10" fill="var(--mu)">${v}%</text>`).join('');
+  const tx=X(Math.min(Math.max(T,s),e));
+  return`<svg viewBox="0 0 ${W} ${H}" style="width:100%">${g}<path d="${a}" fill="none" stroke="#9bb5a8" stroke-width="2" stroke-dasharray="5 4"/><path d="${b}" fill="none" stroke="var(--g)" stroke-width="3"/><line x1="${tx}" x2="${tx}" y1="${Y(100)}" y2="${Y(0)}" stroke="var(--ac)" stroke-dasharray="3 3"/><text x="${tx+4}" y="${Y(100)+10}" font-size="10" fill="var(--ac)">hari ini</text><text x="${m}" y="${H-4}" font-size="10" fill="var(--mu)">${fmt(s)}</text><text x="${W-8}" y="${H-4}" font-size="10" text-anchor="end" fill="var(--mu)">${fmt(e)}</text></svg><div class="sub">Garis putus = rencana · garis hijau = aktual (progres sekarang ${avg(P.map(p=>+p.progress))}% vs rencana ${pT}%)</div>`;
+}
+function proj(){
+  return head('Proyek','Tambah, ubah, dan hapus proyek',`<button class="b" onclick="form('projects')">+ Proyek baru</button>`)+`<div class="card wrap"><table><tr><th>Kode</th><th>Nama</th><th>PM</th><th>Fase</th><th>Periode</th><th>Budget / Aktual</th><th>Progres</th><th>Status</th><th></th></tr>
+  ${S.projects.map(p=>{const[c,l]=status(p);return`<tr><td><b>${esc(p.code)}</b></td><td>${esc(p.name)}</td><td>${esc(p.pm)}</td><td>${esc(p.phase)}</td><td>${fmt(p.start)} – ${fmt(p.end)}</td><td>${p.budget} / ${p.actual}</td><td>${p.progress}%</td><td><span class="tag ${c}">${l}</span></td><td><div class="row"><button class="b s" onclick="form('projects','${p.id}')">Ubah</button><button class="b s d" onclick="del('projects','${p.id}')">Hapus</button></div></td></tr>`}).join('')||'<tr><td colspan=9 class="empty">Belum ada proyek. Klik “Proyek baru”.</td></tr>'}</table></div>`;
+}
+function kan(){
+  const cols=[['Todo','Akan dikerjakan'],['Doing','Sedang dikerjakan'],['Done','Selesai']];
+  return head('Kanban Board','Pindahkan task antar kolom',`<button class="b" onclick="form('tasks')">+ Task baru</button>`)+`<div class="grid kan">${cols.map(([k,t])=>{const L=S.tasks.filter(x=>x.status==k);return`<div class="col"><h4>${t} (${L.length})</h4>${L.map(x=>{const late=k!='Done'&&D(x.due)<T;return`<div class="tk"><b>${esc(x.name)}</b><small>${esc(pname(x.pid))} · ${esc(x.owner)} · ${x.hours} jam</small><small style="${late?'color:var(--bad)':''}">Tenggat ${fmt(x.due)}${late?' (terlambat)':''}</small><div>${k!='Todo'?`<button class="b s" onclick="mv('${x.id}',-1)">←</button>`:''}${k!='Done'?`<button class="b s" onclick="mv('${x.id}',1)">→</button>`:''}<button class="b s" onclick="form('tasks','${x.id}')">Ubah</button><button class="b s d" onclick="del('tasks','${x.id}')">Hapus</button></div></div>`}).join('')||'<div class="sub">Kosong</div>'}</div>`}).join('')}</div>`;
+}
+function risk(){
+  return head('Register Risiko','Pantau risiko tiap proyek',`<button class="b" onclick="form('risks')">+ Risiko baru</button>`)+`<div class="card wrap"><table><tr><th>Proyek</th><th>Risiko</th><th>Level</th><th>Status</th><th></th></tr>
+  ${S.risks.map(r=>`<tr><td><b>${esc(pname(r.pid))}</b></td><td>${esc(r.desc)}</td><td><span class="tag ${r.level}">${r.level}</span></td><td>${r.status}</td><td><div class="row"><button class="b s" onclick="form('risks','${r.id}')">Ubah</button><button class="b s d" onclick="del('risks','${r.id}')">Hapus</button></div></td></tr>`).join('')||'<tr><td colspan=5 class="empty">Belum ada risiko tercatat.</td></tr>'}</table></div>`;
+}
+
+// ---- CRUD ----
+const PO=()=>S.projects.map(p=>[p.id,p.code+' – '+p.name]);
+const F={
+ projects:[['Proyek','code','text'],['Nama proyek','name','text'],['Project manager','pm','text'],['Fase','phase','sel',['Inisiasi','Desain','Eksekusi','Pengujian','Penutupan']],['Mulai','start','date'],['Selesai','end','date'],['Budget (juta Rp)','budget','number'],['Biaya aktual (juta Rp)','actual','number'],['Progres (%)','progress','number']],
+ tasks:[['Proyek','pid','sel',PO],['Nama task','name','text'],['Penanggung jawab','owner','text'],['Tenggat','due','date'],['Estimasi jam','hours','number'],['Status','status','sel',['Todo','Doing','Done']]],
+ risks:[['Proyek','pid','sel',PO],['Deskripsi risiko','desc','text'],['Level','level','sel',['Rendah','Sedang','Tinggi']],['Status','status','sel',['Terbuka','Mitigasi','Selesai']]]
+};
+const NM={projects:'Proyek',tasks:'Task',risks:'Risiko'};
+function form(kind,id){
+  if(kind!='projects'&&!S.projects.length)return alert('Tambahkan proyek terlebih dulu.');
+  const o=id?S[kind].find(x=>x.id==id):{start:T.toISOString().slice(0,10),end:T.toISOString().slice(0,10),due:T.toISOString().slice(0,10),status:'Todo',level:'Sedang',phase:'Inisiasi',progress:0,budget:0,actual:0,hours:8};
+  $('#frm').innerHTML=`<h3 style="margin-top:0">${id?'Ubah':'Tambah'} ${NM[kind]}</h3>`+F[kind].map(([l,k,t,op])=>{
+    const v=o[k]??'';if(t=='sel'){const L=typeof op=='function'?op():op.map(x=>[x,x]);return`<label>${l}<select name="${k}">${L.map(([a,b])=>`<option value="${esc(a)}" ${a==v?'selected':''}>${esc(b)}</option>`).join('')}</select></label>`}
+    return`<label>${l}<input name="${k}" type="${t}" value="${esc(v)}" required ${t=='number'?'min="0" '+(k=='progress'?'max="100"':''):''}></label>`}).join('')+
+  `<div class="row" style="margin-top:14px;justify-content:flex-end"><button type="button" class="b s" onclick="$('#dlg').close()">Batal</button><button class="b" value="ok">Simpan</button></div>`;
+  $('#frm').onsubmit=e=>{const d=Object.fromEntries(new FormData($('#frm')));F[kind].forEach(([,k,t])=>{if(t=='number')d[k]=+d[k]});
+    if(kind=='projects'&&D(d.end)<D(d.start)){e.preventDefault();return alert('Tanggal selesai harus setelah tanggal mulai.')}
+    id?Object.assign(o,d):S[kind].push({id:uid(),...d});save();render()};
+  $('#dlg').showModal();
+}
+function del(kind,id){
+  if(!confirm('Hapus data ini?'))return;
+  S[kind]=S[kind].filter(x=>x.id!=id);
+  if(kind=='projects'){S.tasks=S.tasks.filter(x=>x.pid!=id);S.risks=S.risks.filter(x=>x.pid!=id)}
+  save();render();
+}
+function mv(id,d){const t=S.tasks.find(x=>x.id==id),k=['Todo','Doing','Done'];t.status=k[k.indexOf(t.status)+d];save();render()}
+function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='hybrid-pm-'+T.toISOString().slice(0,10)+'.json';a.click()}
+$('#imp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.projects||!d.tasks||!d.risks)throw 0;S=d;save();render()}catch(x){alert('File tidak valid. Gunakan file hasil ekspor aplikasi ini.')}};r.readAsText(f);e.target.value=''};
+function reset(){if(confirm('Semua data diganti dengan contoh data. Lanjutkan?')){S=seed();save();render()}}
+(async()=>{
+  try{
+    const r=await fetch('/api/auth?a=me');if(!r.ok)throw 0;
+    const me=await r.json();
+    $('#who').innerHTML=`<div class="row" style="margin-bottom:6px"><img src="${esc(me.avatar)}" alt="" width="26" height="26" style="border-radius:50%"><b>${esc(me.login)}</b></div><a href="/api/auth?a=logout" style="color:#fff;font-size:12px">Keluar</a>`;
+    const d=await(await fetch('/api/data')).json();
+    if(d)S=d;else save();
+    render();
+  }catch(e){
+    $('#app').innerHTML=`<div class="card" style="max-width:380px;margin:12vh auto;text-align:center"><h2>Hybrid PM</h2><p class="sub">Masuk untuk membuka portofolio proyekmu.</p><a class="b" href="/api/auth?a=login" style="display:inline-block;text-decoration:none">Masuk dengan GitHub</a></div>`;
+  }
+})();
+</script>
+</body>
+</html>
