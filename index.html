@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hybrid PM – Dashboard Portfolio Proyek</title>
+<title>Hybrid PM – Dashboard Proyek</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
 <style>
 :root{--bg:#eef2ef;--pn:#fff;--tx:#1d2b24;--mu:#66756d;--ln:#dbe3de;--g:#17613f;--g2:#0f4a2f;--ac:#f08c00;--ok:#2f9e5e;--wr:#e8a317;--bad:#d6393b;--sb:#14573a}
 @media(prefers-color-scheme:dark){:root{--bg:#121816;--pn:#1b2420;--tx:#e6eee9;--mu:#93a49a;--ln:#2b3832;--g:#3fbf80;--g2:#2a8f5e;--sb:#0e3526}}
 *{box-sizing:border-box}html,body{margin:0}
 body{font:14px/1.45 "Segoe UI",system-ui,Arial,sans-serif;background:var(--bg);color:var(--tx);display:flex;min-height:100vh}
-aside{width:210px;background:var(--sb);color:#e8f3ec;padding:16px 12px;position:sticky;top:0;height:100vh;flex-shrink:0}
+aside{width:210px;background:var(--sb);color:#e8f3ec;padding:16px 12px;position:sticky;top:0;height:100vh;flex-shrink:0;display:flex;flex-direction:column;overflow-y:auto}
 aside h1{font-size:17px;margin:0 6px 2px}aside small{opacity:.7;margin:0 6px;display:block;margin-bottom:18px}
 nav button{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;padding:9px 10px;border-radius:6px;font:inherit;cursor:pointer}
 nav button:hover{background:#ffffff18}nav button.on{background:#fff;color:var(--g2);font-weight:600}
-.side-foot{position:absolute;bottom:14px;left:12px;right:12px;display:grid;gap:6px}
+.side-foot{margin-top:auto;padding-top:14px;display:grid;gap:6px}
 .side-foot button{background:#ffffff1c;border:0;color:#fff;padding:7px;border-radius:6px;cursor:pointer;font:inherit}
 main{flex:1;padding:20px 24px;min-width:0}
 header.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
@@ -60,6 +60,10 @@ input,select{width:100%;padding:7px;border:1px solid var(--ln);border-radius:6px
 .lgbtn{display:flex;align-items:center;justify-content:center;gap:10px;background:#24292f;color:#fff;text-decoration:none;padding:12px 18px;border-radius:8px;font-weight:600;margin:22px 0 12px}.lgbtn:hover{background:#000}
 .lgc small{color:var(--mu)}
 @media(max-width:800px){.lgin{grid-template-columns:1fr}.lgl{padding:32px 22px}.lgr2{order:-1;padding:36px 22px 12px}}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#24292f;color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:50}#toast.on{display:block}#toast button{margin-left:10px;background:none;border:1px solid #fff6;color:#fff;border-radius:5px;padding:2px 9px;cursor:pointer}
+.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.ch{font-size:12px;color:var(--mu);text-align:center}.cd{min-height:86px;border:1px solid var(--ln);border-radius:6px;padding:4px;font-size:11px;overflow:hidden}.cd.o{border:0}.cd.td{border-color:var(--ac);background:#f08c0014}.cd b{display:block}.ev{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:3px;padding:0 3px;margin-top:2px}.ev.t{background:#d8f3e3;color:#17613f}.ev.m{background:#fff1cc;color:#8a6100}
+th.so{cursor:pointer;user-select:none}
+@media(max-width:700px){.cd{min-height:60px;font-size:10px}}
 </style>
 </head>
 <body>
@@ -76,16 +80,18 @@ input,select{width:100%;padding:7px;border:1px solid var(--ln);border-radius:6px
   </div>
 </aside>
 <main id="app"></main>
+<div id="toast" role="status"></div>
 <dialog id="dlg"><form id="frm" method="dialog"></form></dialog>
 
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,9);
-const blank=()=>({projects:[],tasks:[],risks:[],mils:[]});
+const blank=()=>({projects:[],tasks:[],risks:[],mils:[],hist:[]});
 const rp=n=>'Rp '+(+n).toLocaleString('id-ID')+' jt';
 const fmt=d=>new Date(d).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
 const T=new Date(); T.setHours(0,0,0,0);
+const iso=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 
 function seed(){
   const P=(code,name,pm,s,e,bud,act,pr,ph)=>({id:uid(),code,name,pm,start:s,end:e,budget:bud,actual:act,progress:pr,phase:ph});
@@ -105,24 +111,26 @@ function seed(){
 }
 let S=seed(),tmr;
 const sv=t=>{const e=$('#sv');if(e)e.textContent=t};
-const save=()=>{clearTimeout(tmr);sv('Menyimpan…');tmr=setTimeout(()=>fetch('/api/data',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)}).then(r=>{if(!r.ok)throw 0;sv('Tersimpan ✓')}).catch(()=>{sv('Gagal menyimpan');alert('Gagal menyimpan ke server. Coba muat ulang atau masuk lagi.')}),400)};
+function snap(){S.hist=S.hist||[];if(!S.projects.length)return;const d=iso(T),v=avg(S.projects.map(p=>+p.progress)),l=S.hist[S.hist.length-1];if(l&&l.d==d)l.v=v;else S.hist.push({d,v});S.hist=S.hist.slice(-400)}
+const save=()=>{snap();clearTimeout(tmr);sv('Menyimpan…');tmr=setTimeout(()=>fetch('/api/data',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)}).then(r=>{if(!r.ok)throw 0;sv('Tersimpan ✓')}).catch(()=>{sv('Gagal menyimpan');alert('Gagal menyimpan ke server. Coba muat ulang atau masuk lagi.')}),400)};
 let view='dash';
 
 // ---- hitungan ----
 const D=s=>new Date(s).getTime();
-const planned=p=>Math.round(Math.max(0,Math.min(1,(T-D(p.start))/(D(p.end)-D(p.start))))*100);
+const planned=p=>Math.round(Math.max(0,Math.min(1,(T-D(p.start))/((D(p.end)-D(p.start))||1)))*100);
 const status=p=>{if(+p.progress>=100)return['Done','Selesai'];const g=planned(p)-p.progress;return g>20?['Off','Off Track']:g>8?['At','At Risk']:['On','On Track']};
 const pname=id=>(S.projects.find(p=>p.id==id)||{code:'-'}).code;
 const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0;
 
 // ---- tampilan ----
-const NAV=[['dash','Dashboard'],['proj','Proyek'],['gantt','Gantt / Roadmap'],['kan','Kanban Board'],['mil','Milestone'],['risk','Risiko']];
-let FP='';
+const NAV=[['dash','Dashboard'],['proj','Proyek'],['gantt','Gantt / Roadmap'],['kan','Kanban Board'],['mil','Milestone'],['cal','Kalender'],['fase','Fase'],['risk','Risiko'],['help','Panduan']];
+let FP='',Q={proj:'',risk:''},SO={k:'code',d:1},QF=0,KO='',UNDO,tt;
 const SEL=()=>`<select aria-label="Filter proyek" style="width:auto" onchange="FP=this.value;render()"><option value="">Semua proyek</option>${S.projects.map(p=>`<option value="${p.id}" ${p.id==FP?'selected':''}>${esc(p.code)}</option>`).join('')}</select>`;
 function render(){
   S.projects.forEach(p=>{if(p.auto=='Ya'){const t=S.tasks.filter(x=>x.pid==p.id);if(t.length)p.progress=Math.round(t.filter(x=>x.status=='Done').length/t.length*100)}});
   $('#nav').innerHTML=NAV.map(([k,t])=>`<button class="${k==view?'on':''}" onclick="go('${k}')">${t}</button>`).join('');
-  $('#app').innerHTML=({dash,proj,gantt,kan,mil,risk})[view]();
+  $('#app').innerHTML=({dash,proj,gantt,kan,mil,risk,cal,fase,help})[view]();
+  if(QF){const e=$('#q');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}QF=0}
 }
 const go=v=>{view=v;render()};
 const head=(t,s,btn)=>`<header class="top"><div><h2>${t}</h2><div class="sub">${s}</div></div>${btn||''}</header>`;
@@ -133,7 +141,7 @@ function dash(){
   const over=TK.filter(t=>t.status!='Done'&&D(t.due)<T).length,done=TK.filter(t=>t.status=='Done').length;
   const owners={};TK.filter(t=>t.status!='Done').forEach(t=>owners[t.owner]=(owners[t.owner]||0)+ +t.hours);
   const ow=Object.entries(owners).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...ow.map(o=>o[1])),mb=Math.max(1,...P.map(p=>Math.max(p.budget,p.actual)));
-  return head('Dashboard Portofolio',`${P.length} proyek · data per ${fmt(T)}`,SEL())+`
+  return head('Dashboard Proyek',`${P.length} proyek · data per ${fmt(T)}`,SEL())+`
   ${S.projects.length?'':`<div class="card" style="margin-bottom:12px;text-align:center"><b>Belum ada proyek</b><p class="sub">Mulai dengan menambah proyek pertamamu, atau muat data contoh untuk melihat cara kerjanya.</p><div class="row" style="justify-content:center"><button class="b" onclick="openForm('projects')">+ Proyek baru</button><button class="b s" onclick="reset()">Muat data contoh</button></div></div>`}
   <div class="grid k">
    <div class="card kpi"><b>${P.length}</b><span>Total proyek</span></div>
@@ -147,7 +155,7 @@ function dash(){
   <div class="grid two">
    <div class="card"><h3>Status semua proyek</h3><div class="wrap"><table><tr><th>Kode</th><th>Proyek</th><th>PM</th><th>Progres</th><th>Rencana</th><th>Status</th></tr>
    ${P.map(p=>{const[c,l]=status(p);return`<tr><td><b>${esc(p.code)}</b></td><td>${esc(p.name)}</td><td>${esc(p.pm)}</td><td><div class="row"><div class="bar"><i style="width:${p.progress}%"></i></div>${p.progress}%</div></td><td>${planned(p)}%</td><td><span class="tag ${c}">${l}</span></td></tr>`}).join('')||'<tr><td colspan=6 class="empty">Belum ada proyek.</td></tr>'}</table></div></div>
-   <div class="card"><h3>Kurva S portofolio – rencana vs aktual</h3>${scurve(P)}</div>
+   <div class="card"><h3>Kurva S – rencana vs aktual</h3>${scurve(P)}</div>
   </div>
   <div class="grid two2" style="margin-top:12px">
    <div class="card"><h3>Budget vs biaya aktual (juta Rp)</h3>${P.map(p=>`<div class="bl"><b>${esc(p.code)}</b><div><div class="bar" style="margin-bottom:3px"><i style="width:${p.budget/mb*100}%;background:#9bb5a8"></i></div><div class="bar"><i style="width:${p.actual/mb*100}%;background:${p.actual>p.budget?'var(--bad)':'var(--g)'}"></i></div></div><span>${p.actual}/${p.budget}</span></div>`).join('')}<div class="sub">Abu-abu = budget · hijau = aktual · merah = melebihi budget</div></div>
@@ -161,21 +169,22 @@ function scurve(P){
   const pl=t=>avg(P.map(p=>Math.max(0,Math.min(1,(t-D(p.start))/(D(p.end)-D(p.start)))*100)));
   const pT=pl(T),k=pT?avg(P.map(p=>+p.progress))/pT:1,X=t=>m+(t-s)/(e-s)*(W-m-8),Y=v=>H-20-v/100*(H-34);
   let a='',b='';for(let i=0;i<=N;i++){const t=s+(e-s)*i/N;a+=(i?'L':'M')+X(t).toFixed(1)+','+Y(pl(t)).toFixed(1);if(t<=T)b+=(b?'L':'M')+X(t).toFixed(1)+','+Y(Math.min(100,pl(t)*k)).toFixed(1)}
+  const hs=P.length==S.projects.length&&(S.hist||[]).length>=2;if(hs)b=S.hist.filter(h=>D(h.d)>=s).map((h,i)=>(i?'L':'M')+X(D(h.d)).toFixed(1)+','+Y(h.v).toFixed(1)).join('');
   const g=[0,25,50,75,100].map(v=>`<line x1="${m}" x2="${W-8}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--ln)"/><text x="2" y="${Y(v)+4}" font-size="10" fill="var(--mu)">${v}%</text>`).join('');
   const tx=X(Math.min(Math.max(T,s),e));
-  return`<svg viewBox="0 0 ${W} ${H}" style="width:100%">${g}<path d="${a}" fill="none" stroke="#9bb5a8" stroke-width="2" stroke-dasharray="5 4"/><path d="${b}" fill="none" stroke="var(--g)" stroke-width="3"/><line x1="${tx}" x2="${tx}" y1="${Y(100)}" y2="${Y(0)}" stroke="var(--ac)" stroke-dasharray="3 3"/><text x="${tx+4}" y="${Y(100)+10}" font-size="10" fill="var(--ac)">hari ini</text><text x="${m}" y="${H-4}" font-size="10" fill="var(--mu)">${fmt(s)}</text><text x="${W-8}" y="${H-4}" font-size="10" text-anchor="end" fill="var(--mu)">${fmt(e)}</text></svg><div class="sub">Garis putus = rencana · garis hijau = aktual (progres sekarang ${avg(P.map(p=>+p.progress))}% vs rencana ${pT}%)</div>`;
+  return`<svg viewBox="0 0 ${W} ${H}" style="width:100%">${g}<path d="${a}" fill="none" stroke="#9bb5a8" stroke-width="2" stroke-dasharray="5 4"/><path d="${b}" fill="none" stroke="var(--g)" stroke-width="3"/><line x1="${tx}" x2="${tx}" y1="${Y(100)}" y2="${Y(0)}" stroke="var(--ac)" stroke-dasharray="3 3"/><text x="${tx+4}" y="${Y(100)+10}" font-size="10" fill="var(--ac)">hari ini</text><text x="${m}" y="${H-4}" font-size="10" fill="var(--mu)">${fmt(s)}</text><text x="${W-8}" y="${H-4}" font-size="10" text-anchor="end" fill="var(--mu)">${fmt(e)}</text></svg><div class="sub">Garis putus = rencana · garis hijau = aktual ${hs?'dari riwayat progres':'perkiraan'} (progres sekarang ${avg(P.map(p=>+p.progress))}% vs rencana ${pT}%)</div>`;
 }
 function proj(){
-  return head('Proyek','Tambah, ubah, dan hapus proyek',`<div class="row"><button class="b s" onclick="csv()">Ekspor CSV</button><button class="b" onclick="openForm('projects')">+ Proyek baru</button></div>`)+`<div class="card wrap"><table><tr><th>Kode</th><th>Nama</th><th>PM</th><th>Fase</th><th>Periode</th><th>Budget / Aktual</th><th>Progres</th><th>Status</th><th></th></tr>
-  ${S.projects.map(p=>{const[c,l]=status(p);return`<tr><td><b>${esc(p.code)}</b></td><td>${esc(p.name)}</td><td>${esc(p.pm)}</td><td>${esc(p.phase)}</td><td>${fmt(p.start)} – ${fmt(p.end)}</td><td>${p.budget} / ${p.actual}</td><td>${p.progress}%</td><td><span class="tag ${c}">${l}</span></td><td><div class="row"><button class="b s" onclick="openForm('projects','${p.id}')">Ubah</button><button class="b s d" onclick="del('projects','${p.id}')">Hapus</button></div></td></tr>`}).join('')||'<tr><td colspan=9 class="empty">Belum ada proyek. Klik “Proyek baru”.</td></tr>'}</table></div>`;
+  return head('Proyek','Tambah, ubah, dan hapus proyek',`<div class="row">${SB()}<button class="b s" onclick="csv()">Ekspor CSV</button><button class="b" onclick="openForm('projects')">+ Proyek baru</button></div>`)+`<div class="card wrap"><table><tr>${[['code','Kode'],['name','Nama'],['pm','PM'],['phase','Fase'],['start','Periode'],['budget','Budget / Aktual'],['progress','Progres']].map(([k,t])=>`<th class="so" onclick="srt('${k}')">${t}${ar(k)}</th>`).join('')}<th>Status</th><th></th></tr>
+  ${PL().map(p=>{const[c,l]=status(p);return`<tr><td><b>${esc(p.code)}</b></td><td>${esc(p.name)}</td><td>${esc(p.pm)}</td><td>${esc(p.phase)}</td><td>${fmt(p.start)} – ${fmt(p.end)}</td><td>${p.budget} / ${p.actual}</td><td>${p.progress}%</td><td><span class="tag ${c}">${l}</span></td><td><div class="row"><button class="b s" onclick="openForm('projects','${p.id}')">Ubah</button><button class="b s d" onclick="del('projects','${p.id}')">Hapus</button></div></td></tr>`}).join('')||'<tr><td colspan=9 class="empty">Belum ada proyek. Klik “Proyek baru”.</td></tr>'}</table></div>`;
 }
 function kan(){
   const cols=[['Todo','Akan dikerjakan'],['Doing','Sedang dikerjakan'],['Done','Selesai']];
-  return head('Kanban Board','Pindahkan task antar kolom',`<button class="b" onclick="openForm('tasks')">+ Task baru</button>`)+`<div class="grid kan">${cols.map(([k,t])=>{const L=S.tasks.filter(x=>x.status==k);return`<div class="col"><h4>${t} (${L.length})</h4>${L.map(x=>{const late=k!='Done'&&D(x.due)<T;return`<div class="tk"><b>${esc(x.name)}</b><small>${esc(pname(x.pid))} · ${esc(x.owner)} · ${x.hours} jam</small><small style="${late?'color:var(--bad)':''}">Tenggat ${fmt(x.due)}${late?' (terlambat)':''}</small><div>${k!='Todo'?`<button class="b s" onclick="mv('${x.id}',-1)">←</button>`:''}${k!='Done'?`<button class="b s" onclick="mv('${x.id}',1)">→</button>`:''}<button class="b s" onclick="openForm('tasks','${x.id}')">Ubah</button><button class="b s d" onclick="del('tasks','${x.id}')">Hapus</button></div></div>`}).join('')||'<div class="sub">Kosong</div>'}</div>`}).join('')}</div>`;
+  return head('Kanban Board','Pindahkan task antar kolom',`<div class="row"><select aria-label="Filter orang" style="width:auto" onchange="KO=this.value;render()"><option value="">Semua orang</option>${[...new Set(S.tasks.map(t=>t.owner))].map(o=>`<option ${o==KO?'selected':''}>${esc(o)}</option>`).join('')}</select><button class="b" onclick="openForm('tasks')">+ Task baru</button></div>`)+`<div class="grid kan">${cols.map(([k,t])=>{const L=S.tasks.filter(x=>x.status==k&&(!KO||x.owner==KO));return`<div class="col"><h4>${t} (${L.length})</h4>${L.map(x=>{const late=k!='Done'&&D(x.due)<T;return`<div class="tk"><b>${esc(x.name)}</b> ${x.prio?`<span class="tag ${x.prio}">${x.prio}</span>`:''}<small>${esc(pname(x.pid))} · ${esc(x.owner)} · ${x.hours} jam</small>${x.note?`<small>${esc(x.note)}</small>`:''}<small style="${late?'color:var(--bad)':''}">Tenggat ${fmt(x.due)}${late?' (terlambat)':''}</small><div>${k!='Todo'?`<button class="b s" onclick="mv('${x.id}',-1)">←</button>`:''}${k!='Done'?`<button class="b s" onclick="mv('${x.id}',1)">→</button>`:''}<button class="b s" onclick="openForm('tasks','${x.id}')">Ubah</button><button class="b s d" onclick="del('tasks','${x.id}')">Hapus</button></div></div>`}).join('')||'<div class="sub">Kosong</div>'}</div>`}).join('')}</div>`;
 }
 function risk(){
-  return head('Register Risiko','Pantau risiko tiap proyek',`<button class="b" onclick="openForm('risks')">+ Risiko baru</button>`)+`<div class="card wrap"><table><tr><th>Proyek</th><th>Risiko</th><th>Level</th><th>Status</th><th></th></tr>
-  ${S.risks.map(r=>`<tr><td><b>${esc(pname(r.pid))}</b></td><td>${esc(r.desc)}</td><td><span class="tag ${r.level}">${r.level}</span></td><td>${r.status}</td><td><div class="row"><button class="b s" onclick="openForm('risks','${r.id}')">Ubah</button><button class="b s d" onclick="del('risks','${r.id}')">Hapus</button></div></td></tr>`).join('')||'<tr><td colspan=5 class="empty">Belum ada risiko tercatat.</td></tr>'}</table></div>`;
+  return head('Register Risiko','Pantau risiko tiap proyek',`<div class="row">${SB()}<button class="b" onclick="openForm('risks')">+ Risiko baru</button></div>`)+`<div class="card wrap"><table><tr><th>Proyek</th><th>Risiko</th><th>Level</th><th>Status</th><th></th></tr>
+  ${RL().map(r=>`<tr><td><b>${esc(pname(r.pid))}</b></td><td>${esc(r.desc)}</td><td><span class="tag ${r.level}">${r.level}</span></td><td>${r.status}</td><td><div class="row"><button class="b s" onclick="openForm('risks','${r.id}')">Ubah</button><button class="b s d" onclick="del('risks','${r.id}')">Hapus</button></div></td></tr>`).join('')||'<tr><td colspan=5 class="empty">Belum ada risiko tercatat.</td></tr>'}</table></div>`;
 }
 
 function gantt(){
@@ -198,25 +207,50 @@ function csv(){
   const q=v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
   const h=['Kode','Nama','PM','Fase','Mulai','Selesai','Budget (juta)','Aktual (juta)','Progres %','Rencana %','Status'];
   const rw=S.projects.map(p=>[p.code,p.name,p.pm,p.phase,p.start,p.end,p.budget,p.actual,p.progress,planned(p),status(p)[1]]);
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[h,...rw].map(x=>x.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download='proyek-'+T.toISOString().slice(0,10)+'.csv';a.click();
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[h,...rw].map(x=>x.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download='proyek-'+iso(T)+'.csv';a.click();
 }
-function clr(){if(confirm('Semua proyek, task, risiko, dan milestone akan dihapus. Lanjutkan?')){S={projects:[],tasks:[],risks:[],mils:[]};FP='';save();render()}}
+function clr(){if(confirm('Semua proyek, task, risiko, dan milestone akan dihapus. Lanjutkan?')){S=blank();FP='';save();render()}}
+
+const SB=()=>`<input id="q" type="search" aria-label="Cari" placeholder="Cari…" value="${esc(Q[view])}" oninput="Q[view]=this.value;QF=1;render()" style="width:190px">`;
+const ar=k=>SO.k==k?(SO.d>0?' ▲':' ▼'):'';
+const srt=k=>{SO=SO.k==k?{k,d:-SO.d}:{k,d:1};render()};
+const has=(a,q)=>a.join(' ').toLowerCase().includes(q.toLowerCase());
+const PL=()=>S.projects.filter(p=>!Q.proj||has([p.code,p.name,p.pm,p.phase],Q.proj)).sort((a,b)=>{const x=a[SO.k],y=b[SO.k];return(typeof x=='number'?x-y:String(x).localeCompare(String(y)))*SO.d});
+const RL=()=>S.risks.filter(r=>!Q.risk||has([pname(r.pid),r.desc,r.level,r.status],Q.risk));
+function toast(m,u){const e=$('#toast');e.innerHTML=esc(m)+(u?' <button onclick="undo()">Urungkan</button>':'');e.className='on';clearTimeout(tt);tt=setTimeout(()=>e.className='',7000)}
+function undo(){if(!UNDO)return;S=JSON.parse(UNDO);UNDO=null;$('#toast').className='';save();render()}
+let CM=new Date(T.getFullYear(),T.getMonth(),1);
+const cm=n=>{CM=new Date(CM.getFullYear(),CM.getMonth()+n,1);render()};
+function cal(){
+  const y=CM.getFullYear(),m=CM.getMonth(),first=(CM.getDay()+6)%7,n=new Date(y,m+1,0).getDate(),ev={},add=(d,h)=>(ev[d]=ev[d]||[]).push(h);
+  S.tasks.filter(t=>t.status!='Done').forEach(t=>add(t.due,`<span class="ev t">${esc(t.name)}</span>`));
+  S.mils.forEach(x=>add(x.date,`<span class="ev m">◆ ${esc(x.name)}</span>`));
+  let c='';for(let i=0;i<first;i++)c+='<div class="cd o"></div>';
+  for(let d=1;d<=n;d++){const k=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),e=ev[k]||[];c+=`<div class="cd${k==iso(T)?' td':''}"><b>${d}</b>${e.slice(0,3).join('')}${e.length>3?`<small>+${e.length-3} lagi</small>`:''}</div>`}
+  return head('Kalender',CM.toLocaleDateString('id-ID',{month:'long',year:'numeric'}),`<div class="row"><button class="b s" onclick="cm(-1)">←</button><button class="b s" onclick="CM=new Date(T.getFullYear(),T.getMonth(),1);render()">Hari ini</button><button class="b s" onclick="cm(1)">→</button></div>`)+`<div class="card"><div class="cg">${['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(x=>`<div class="ch">${x}</div>`).join('')}${c}</div><div class="sub" style="margin-top:8px">Hijau = task belum selesai (pada tenggatnya) · kuning = milestone</div></div>`;
+}
+const PH=['Inisiasi','Desain','Eksekusi','Pengujian','Penutupan'];
+const mvp=(id,d)=>{const p=S.projects.find(x=>x.id==id),i=PH.indexOf(p.phase)+d;if(i<0||i>4)return;p.phase=PH[i];save();render()};
+function fase(){
+  return head('Fase Proyek','Posisi tiap proyek dalam siklus hidupnya')+`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">${PH.map(f=>{const L=S.projects.filter(p=>p.phase==f);return`<div class="col"><h4>${f} (${L.length})</h4>${L.map(p=>`<div class="tk"><b>${esc(p.code)}</b><small>${esc(p.name)}</small><small>${p.progress}% · ${status(p)[1]}</small><div><button class="b s" onclick="mvp('${p.id}',-1)">←</button><button class="b s" onclick="mvp('${p.id}',1)">→</button></div></div>`).join('')||'<div class="sub">Kosong</div>'}</div>`}).join('')}</div>`;
+}
+const help=()=>head('Panduan','Cara memakai aplikasi')+`<div class="card"><ol style="line-height:1.9;margin:0;padding-left:20px"><li>Buka <b>Proyek</b> lalu klik “+ Proyek baru”. Isi kode, nama, jadwal, budget, dan progres.</li><li>Tambah pekerjaan di <b>Kanban Board</b>, lalu pindahkan task dengan tombol panah. Isi prioritas dan catatan bila perlu.</li><li>Centang “Progres otomatis dari task” di form proyek agar progres dihitung dari task yang selesai.</li><li>Catat tonggak penting di <b>Milestone</b>. Hasilnya tampil di Gantt, Kalender, dan Dashboard.</li><li>Pindahkan proyek antar tahap di <b>Fase</b>.</li><li>Catat risiko di <b>Risiko</b>, lengkap dengan level dan statusnya.</li></ol><p class="sub">Status proyek dihitung dari selisih progres dan rencana jadwal: lebih dari 8 poin tertinggal = At Risk, lebih dari 20 poin = Off Track. Kurva S aktual dibentuk dari riwayat progres yang tercatat setiap kali data disimpan.</p><p class="sub">Data tiap akun GitHub terpisah. Gunakan Ekspor data (JSON) untuk cadangan, dan Ekspor CSV untuk membuka daftar proyek di Excel.</p></div>`;
 
 // ---- CRUD ----
 const PO=()=>S.projects.map(p=>[p.id,p.code+' – '+p.name]);
 const F={
  projects:[['Proyek','code','text'],['Nama proyek','name','text'],['Project manager','pm','text'],['Fase','phase','sel',['Inisiasi','Desain','Eksekusi','Pengujian','Penutupan']],['Mulai','start','date'],['Selesai','end','date'],['Budget (juta Rp)','budget','number'],['Biaya aktual (juta Rp)','actual','number'],['Progres (%)','progress','number'],['Progres otomatis dari task','auto','sel',['Tidak','Ya']]],
- tasks:[['Proyek','pid','sel',PO],['Nama task','name','text'],['Penanggung jawab','owner','text'],['Tenggat','due','date'],['Estimasi jam','hours','number'],['Status','status','sel',['Todo','Doing','Done']]],
+ tasks:[['Proyek','pid','sel',PO],['Nama task','name','text'],['Penanggung jawab','owner','text'],['Tenggat','due','date'],['Estimasi jam','hours','number'],['Prioritas','prio','sel',['Rendah','Sedang','Tinggi']],['Catatan (opsional)','note','text'],['Status','status','sel',['Todo','Doing','Done']]],
  mils:[['Proyek','pid','sel',PO],['Nama milestone','name','text'],['Tanggal','date','date'],['Status','status','sel',['Rencana','Selesai']]],
  risks:[['Proyek','pid','sel',PO],['Deskripsi risiko','desc','text'],['Level','level','sel',['Rendah','Sedang','Tinggi']],['Status','status','sel',['Terbuka','Mitigasi','Selesai']]]
 };
 const NM={projects:'Proyek',tasks:'Task',risks:'Risiko',mils:'Milestone'};
 function openForm(kind,id){
   if(kind!='projects'&&!S.projects.length)return alert('Tambahkan proyek terlebih dulu.');
-  const o=id?S[kind].find(x=>x.id==id):{auto:'Tidak',status:kind=='mils'?'Rencana':'Todo',date:T.toISOString().slice(0,10),start:T.toISOString().slice(0,10),end:T.toISOString().slice(0,10),due:T.toISOString().slice(0,10),level:'Sedang',phase:'Inisiasi',progress:0,budget:0,actual:0,hours:8};
+  const o=id?S[kind].find(x=>x.id==id):{auto:'Tidak',status:kind=='mils'?'Rencana':'Todo',date:iso(T),start:iso(T),end:iso(T),due:iso(T),level:'Sedang',prio:'Sedang',phase:'Inisiasi',progress:0,budget:0,actual:0,hours:8};
   $('#frm').innerHTML=`<h3 style="margin-top:0">${id?'Ubah':'Tambah'} ${NM[kind]}</h3>`+F[kind].map(([l,k,t,op])=>{
     const v=o[k]??'';if(t=='sel'){const L=typeof op=='function'?op():op.map(x=>[x,x]);return`<label>${l}<select name="${k}">${L.map(([a,b])=>`<option value="${esc(a)}" ${a==v?'selected':''}>${esc(b)}</option>`).join('')}</select></label>`}
-    return`<label>${l}<input name="${k}" type="${t}" value="${esc(v)}" required ${t=='number'?'min="0" '+(k=='progress'?'max="100"':''):''}></label>`}).join('')+
+    return`<label>${l}<input name="${k}" type="${t}" value="${esc(v)}" ${k=='note'?'':'required'} ${t=='number'?'min="0" '+(k=='progress'?'max="100"':''):''}></label>`}).join('')+
   `<div class="row" style="margin-top:14px;justify-content:flex-end"><button type="button" class="b s" onclick="$('#dlg').close()">Batal</button><button class="b" value="ok">Simpan</button></div>`;
   $('#frm').onsubmit=e=>{const d=Object.fromEntries(new FormData($('#frm')));F[kind].forEach(([,k,t])=>{if(t=='number')d[k]=+d[k]});
     if(kind=='projects'&&D(d.end)<D(d.start)){e.preventDefault();return alert('Tanggal selesai harus setelah tanggal mulai.')}
@@ -224,14 +258,14 @@ function openForm(kind,id){
   $('#dlg').showModal();
 }
 function del(kind,id){
-  if(!confirm('Hapus data ini?'))return;
+  if(!confirm('Hapus data ini?'))return;UNDO=JSON.stringify(S);
   S[kind]=S[kind].filter(x=>x.id!=id);
   if(kind=='projects'){S.tasks=S.tasks.filter(x=>x.pid!=id);S.risks=S.risks.filter(x=>x.pid!=id);S.mils=S.mils.filter(x=>x.pid!=id);if(FP==id)FP=''}
-  save();render();
+  save();render();toast('Data dihapus.',1);
 }
 function mv(id,d){const t=S.tasks.find(x=>x.id==id),k=['Todo','Doing','Done'];t.status=k[k.indexOf(t.status)+d];save();render()}
-function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='hybrid-pm-'+T.toISOString().slice(0,10)+'.json';a.click()}
-$('#imp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.projects||!d.tasks||!d.risks)throw 0;d.mils=d.mils||[];S=d;save();render()}catch(x){alert('File tidak valid. Gunakan file hasil ekspor aplikasi ini.')}};r.readAsText(f);e.target.value=''};
+function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='hybrid-pm-'+iso(T)+'.json';a.click()}
+$('#imp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.projects||!d.tasks||!d.risks)throw 0;d.mils=d.mils||[];d.hist=d.hist||[];S=d;save();render()}catch(x){alert('File tidak valid. Gunakan file hasil ekspor aplikasi ini.')}};r.readAsText(f);e.target.value=''};
 function reset(){if(confirm('Semua data diganti dengan contoh data. Lanjutkan?')){S=seed();save();render()}}
 function loginView(){
   document.body.classList.add('lg');
@@ -245,7 +279,7 @@ function loginView(){
     const me=await r.json();
     $('#who').innerHTML=`<div class="row" style="margin-bottom:6px"><img src="${esc(me.avatar)}" alt="" width="26" height="26" style="border-radius:50%"><b>${esc(me.login)}</b></div><a href="/api/auth?a=logout" style="color:#fff;font-size:12px">Keluar</a>`;
     const d=await(await fetch('/api/data')).json();
-    if(d)S=d;else{S=blank();save()}S.mils=S.mils||[];
+    if(d)S=d;else{S=blank();save()}S.mils=S.mils||[];S.hist=S.hist||[];
     render();
   }catch(e){
     loginView();
