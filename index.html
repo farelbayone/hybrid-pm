@@ -44,6 +44,22 @@ input,select{width:100%;padding:7px;border:1px solid var(--ln);border-radius:6px
 :focus-visible{outline:2px solid var(--ac);outline-offset:1px}
 .row{display:flex;gap:8px;align-items:center}.bl{display:grid;grid-template-columns:80px 1fr 60px;gap:8px;align-items:center;margin:6px 0;font-size:12px}
 .empty{color:var(--mu);padding:18px;text-align:center}
+.lg aside{display:none}.lg main{padding:0}
+.lgin{display:grid;grid-template-columns:1.15fr 1fr;min-height:100vh}
+.lgl{background:linear-gradient(145deg,#0c3b25,#17613f);color:#fff;padding:48px clamp(24px,5vw,72px);display:flex;flex-direction:column;justify-content:center;gap:18px}
+.lgb{letter-spacing:.18em;font-weight:700;font-size:13px;opacity:.85}
+.lgl h1{margin:0;font-size:clamp(30px,4vw,46px);line-height:1.1}
+.lgl p{margin:0;max-width:460px;opacity:.88;font-size:15px}
+.lgf{display:flex;flex-wrap:wrap;gap:8px}.lgf span{background:#ffffff1f;border:1px solid #ffffff30;border-radius:20px;padding:5px 12px;font-size:12.5px}
+.lgp{background:#ffffff14;border:1px solid #ffffff2a;border-radius:12px;padding:16px;max-width:460px}
+.lgk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}.lgk div{font-size:11px;opacity:.9}.lgk b{display:block;font-size:22px}.lgk .bad b{color:#ffb4b4}
+.lgp svg{width:100%;margin:6px 0}
+.lgbar{display:grid;grid-template-columns:52px 1fr;gap:8px;font-size:11px;margin:6px 0;align-items:center}.lgbar u{background:#ffffff25;border-radius:4px;height:8px;display:block}.lgbar s{display:block;height:100%;background:#7ee2a8;border-radius:4px}
+.lgr2{display:flex;align-items:center;justify-content:center;padding:32px}
+.lgc{max-width:360px;width:100%;text-align:center}.lgc h2{font-size:26px;margin-bottom:6px}
+.lgbtn{display:flex;align-items:center;justify-content:center;gap:10px;background:#24292f;color:#fff;text-decoration:none;padding:12px 18px;border-radius:8px;font-weight:600;margin:22px 0 12px}.lgbtn:hover{background:#000}
+.lgc small{color:var(--mu)}
+@media(max-width:800px){.lgin{grid-template-columns:1fr}.lgl{padding:32px 22px}.lgr2{order:-1;padding:36px 22px 12px}}
 </style>
 </head>
 <body>
@@ -215,6 +231,12 @@ function mv(id,d){const t=S.tasks.find(x=>x.id==id),k=['Todo','Doing','Done'];t.
 function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='hybrid-pm-'+T.toISOString().slice(0,10)+'.json';a.click()}
 $('#imp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.projects||!d.tasks||!d.risks)throw 0;d.mils=d.mils||[];S=d;save();render()}catch(x){alert('File tidak valid. Gunakan file hasil ekspor aplikasi ini.')}};r.readAsText(f);e.target.value=''};
 function reset(){if(confirm('Semua data diganti dengan contoh data. Lanjutkan?')){S=seed();save();render()}}
+function loginView(){
+  document.body.classList.add('lg');
+  const ft=['Dashboard KPI & kurva S','Gantt & milestone','Kanban task','Register risiko'],bars=[['HRIS',58],['EPROC',46],['CLOUD',40],['EDOC',88]];
+  const gh='<svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>';
+  $('#app').innerHTML=`<div class="lgin"><section class="lgl"><div class="lgb">HYBRID PM</div><h1>Semua proyekmu,<br>satu dashboard.</h1><p>Waterfall untuk jadwal, Kanban untuk eksekusi. Pantau progres, budget, dan risiko tanpa spreadsheet.</p><div class="lgf">${ft.map(t=>`<span>✓ ${t}</span>`).join('')}</div><div class="lgp" aria-hidden="true"><div class="lgk"><div><b>7</b>Proyek</div><div><b>46%</b>Progres</div><div><b>45%</b>Budget</div><div class="bad"><b>1</b>Off track</div></div><svg viewBox="0 0 300 90"><path d="M0,80 C60,75 100,50 150,40 S250,12 300,6" fill="none" stroke="#ffffff66" stroke-dasharray="4 3" stroke-width="2"/><path d="M0,82 C60,78 100,58 150,50 S190,38 200,35" fill="none" stroke="#7ee2a8" stroke-width="3"/></svg>${bars.map(([n,v])=>`<div class="lgbar"><i>${n}</i><u><s style="width:${v}%"></s></u></div>`).join('')}</div></section><section class="lgr2"><div class="lgc"><h2>Selamat datang</h2><p class="sub">Masuk dengan akun GitHub untuk membuka workspace-mu. Data setiap akun terpisah dan tersimpan di cloud.</p><a class="lgbtn" href="/api/auth?a=login">${gh} Masuk dengan GitHub</a><small>Hanya nama dan foto profil publik yang dibaca.</small></div></section></div>`;
+}
 (async()=>{
   try{
     const r=await fetch('/api/auth?a=me');if(!r.ok)throw 0;
@@ -224,7 +246,7 @@ function reset(){if(confirm('Semua data diganti dengan contoh data. Lanjutkan?')
     if(d)S=d;else save();S.mils=S.mils||[];
     render();
   }catch(e){
-    $('#app').innerHTML=`<div class="card" style="max-width:380px;margin:12vh auto;text-align:center"><h2>Hybrid PM</h2><p class="sub">Masuk untuk membuka portofolio proyekmu.</p><a class="b" href="/api/auth?a=login" style="display:inline-block;text-decoration:none">Masuk dengan GitHub</a></div>`;
+    loginView();
   }
 })();
 </script>
