@@ -17,3 +17,9 @@ Frontend statis (`index.html`) + serverless API (`/api`) + login GitHub + databa
 6. Redeploy. Buka situs, klik "Masuk dengan GitHub".
 
 Catatan: tiap akun GitHub punya workspace data sendiri.
+
+## Fitur
+Dashboard (KPI, kurva S, budget vs aktual, beban tim, milestone terdekat, filter per proyek) · Proyek (CRUD, progres manual atau otomatis dari task, ekspor CSV) · Gantt/Roadmap dengan milestone · Kanban · Milestone · Risiko · Ekspor/impor JSON · Kosongkan data · Indikator simpan.
+
+## Belum ada
+Kalender, halaman Fase dan Panduan, pencarian/pengurutan tabel, riwayat progres untuk kurva S yang akurat.

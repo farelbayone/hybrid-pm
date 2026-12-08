@@ -51,10 +51,11 @@ input,select{width:100%;padding:7px;border:1px solid var(--ln);border-radius:6px
   <h1>HYBRID PM</h1><small>Waterfall + Kanban</small>
   <nav id="nav"></nav>
   <div class="side-foot">
-    <div id="who"></div>
+    <div id="who"></div><div id="sv" style="font-size:11px;opacity:.75"></div>
     <button onclick="exp()">Ekspor data (JSON)</button>
     <button onclick="$('#imp').click()">Impor data</button>
     <button onclick="reset()">Reset contoh data</button>
+    <button onclick="clr()">Kosongkan semua data</button>
     <input id="imp" type="file" accept=".json" hidden>
   </div>
 </aside>
@@ -82,10 +83,12 @@ function seed(){
   const k=['Todo','Doing','Done'],tasks=[];
   p.forEach((x,i)=>['Analisis kebutuhan','Konfigurasi sistem','UAT dengan user','Pelatihan pengguna'].forEach((n,j)=>tasks.push({id:uid(),pid:x.id,name:n+' '+x.code,owner:tm[(i+j)%8],due:new Date(T.getTime()+((i*3+j*5)-9)*864e5).toISOString().slice(0,10),status:k[(i+j)%3],hours:8+((i*7+j*5)%30)})));
   const risks=[{id:uid(),pid:p[2].id,desc:'Downtime saat cutover melebihi jendela',level:'Tinggi',status:'Terbuka'},{id:uid(),pid:p[1].id,desc:'Vendor terlambat integrasi API',level:'Sedang',status:'Terbuka'},{id:uid(),pid:p[4].id,desc:'Kekurangan tenaga auditor internal',level:'Sedang',status:'Terbuka'},{id:uid(),pid:p[0].id,desc:'Resistensi user terhadap absensi baru',level:'Rendah',status:'Mitigasi'}];
-  return{projects:p,tasks,risks};
+  const mils=[[0,'Go-live modul payroll','2027-01-15'],[1,'UAT e-Procurement','2026-12-20'],[2,'Cutover data center','2026-12-05'],[5,'Rilis dashboard BI','2027-01-10'],[6,'Serah terima arsip','2026-12-30']].map(([i,name,date])=>({id:uid(),pid:p[i].id,name,date,status:'Rencana'}));
+  return{projects:p,tasks,risks,mils};
 }
 let S=seed(),tmr;
-const save=()=>{clearTimeout(tmr);tmr=setTimeout(()=>fetch('/api/data',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)}).then(r=>{if(!r.ok)throw 0}).catch(()=>alert('Gagal menyimpan ke server. Coba muat ulang atau masuk lagi.')),400)};
+const sv=t=>{const e=$('#sv');if(e)e.textContent=t};
+const save=()=>{clearTimeout(tmr);sv('Menyimpan…');tmr=setTimeout(()=>fetch('/api/data',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)}).then(r=>{if(!r.ok)throw 0;sv('Tersimpan ✓')}).catch(()=>{sv('Gagal menyimpan');alert('Gagal menyimpan ke server. Coba muat ulang atau masuk lagi.')}),400)};
 let view='dash';
 
 // ---- hitungan ----
@@ -96,21 +99,24 @@ const pname=id=>(S.projects.find(p=>p.id==id)||{code:'-'}).code;
 const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0;
 
 // ---- tampilan ----
-const NAV=[['dash','Dashboard'],['proj','Proyek'],['kan','Kanban Board'],['risk','Risiko']];
+const NAV=[['dash','Dashboard'],['proj','Proyek'],['gantt','Gantt / Roadmap'],['kan','Kanban Board'],['mil','Milestone'],['risk','Risiko']];
+let FP='';
+const SEL=()=>`<select aria-label="Filter proyek" style="width:auto" onchange="FP=this.value;render()"><option value="">Semua proyek</option>${S.projects.map(p=>`<option value="${p.id}" ${p.id==FP?'selected':''}>${esc(p.code)}</option>`).join('')}</select>`;
 function render(){
+  S.projects.forEach(p=>{if(p.auto=='Ya'){const t=S.tasks.filter(x=>x.pid==p.id);if(t.length)p.progress=Math.round(t.filter(x=>x.status=='Done').length/t.length*100)}});
   $('#nav').innerHTML=NAV.map(([k,t])=>`<button class="${k==view?'on':''}" onclick="go('${k}')">${t}</button>`).join('');
-  $('#app').innerHTML=({dash,proj,kan,risk})[view]();
+  $('#app').innerHTML=({dash,proj,gantt,kan,mil,risk})[view]();
 }
 const go=v=>{view=v;render()};
 const head=(t,s,btn)=>`<header class="top"><div><h2>${t}</h2><div class="sub">${s}</div></div>${btn||''}</header>`;
 
 function dash(){
-  const P=S.projects,pr=avg(P.map(p=>+p.progress)),B=P.reduce((a,p)=>a+ +p.budget,0),A=P.reduce((a,p)=>a+ +p.actual,0);
-  const off=P.filter(p=>status(p)[0]=='Off').length,openR=S.risks.filter(r=>r.status!='Selesai').length;
-  const over=S.tasks.filter(t=>t.status!='Done'&&D(t.due)<T).length,done=S.tasks.filter(t=>t.status=='Done').length;
-  const owners={};S.tasks.filter(t=>t.status!='Done').forEach(t=>owners[t.owner]=(owners[t.owner]||0)+ +t.hours);
+  const P=S.projects.filter(p=>!FP||p.id==FP),TK=S.tasks.filter(t=>!FP||t.pid==FP),RK=S.risks.filter(r=>!FP||r.pid==FP),pr=avg(P.map(p=>+p.progress)),B=P.reduce((a,p)=>a+ +p.budget,0),A=P.reduce((a,p)=>a+ +p.actual,0);
+  const off=P.filter(p=>status(p)[0]=='Off').length,openR=RK.filter(r=>r.status!='Selesai').length;
+  const over=TK.filter(t=>t.status!='Done'&&D(t.due)<T).length,done=TK.filter(t=>t.status=='Done').length;
+  const owners={};TK.filter(t=>t.status!='Done').forEach(t=>owners[t.owner]=(owners[t.owner]||0)+ +t.hours);
   const ow=Object.entries(owners).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...ow.map(o=>o[1])),mb=Math.max(1,...P.map(p=>Math.max(p.budget,p.actual)));
-  return head('Dashboard Portofolio',`${P.length} proyek · data per ${fmt(T)}`)+`
+  return head('Dashboard Portofolio',`${P.length} proyek · data per ${fmt(T)}`,SEL())+`
   <div class="grid k">
    <div class="card kpi"><b>${P.length}</b><span>Total proyek</span></div>
    <div class="card kpi"><b>${pr}%</b><span>Progres rata-rata</span></div>
@@ -123,15 +129,16 @@ function dash(){
   <div class="grid two">
    <div class="card"><h3>Status semua proyek</h3><div class="wrap"><table><tr><th>Kode</th><th>Proyek</th><th>PM</th><th>Progres</th><th>Rencana</th><th>Status</th></tr>
    ${P.map(p=>{const[c,l]=status(p);return`<tr><td><b>${esc(p.code)}</b></td><td>${esc(p.name)}</td><td>${esc(p.pm)}</td><td><div class="row"><div class="bar"><i style="width:${p.progress}%"></i></div>${p.progress}%</div></td><td>${planned(p)}%</td><td><span class="tag ${c}">${l}</span></td></tr>`}).join('')||'<tr><td colspan=6 class="empty">Belum ada proyek.</td></tr>'}</table></div></div>
-   <div class="card"><h3>Kurva S portofolio – rencana vs aktual</h3>${scurve()}</div>
+   <div class="card"><h3>Kurva S portofolio – rencana vs aktual</h3>${scurve(P)}</div>
   </div>
   <div class="grid two2" style="margin-top:12px">
    <div class="card"><h3>Budget vs biaya aktual (juta Rp)</h3>${P.map(p=>`<div class="bl"><b>${esc(p.code)}</b><div><div class="bar" style="margin-bottom:3px"><i style="width:${p.budget/mb*100}%;background:#9bb5a8"></i></div><div class="bar"><i style="width:${p.actual/mb*100}%;background:${p.actual>p.budget?'var(--bad)':'var(--g)'}"></i></div></div><span>${p.actual}/${p.budget}</span></div>`).join('')}<div class="sub">Abu-abu = budget · hijau = aktual · merah = melebihi budget</div></div>
    <div class="card"><h3>Beban kerja tim (jam, task belum selesai)</h3>${ow.map(([n,h])=>`<div class="bl" style="grid-template-columns:110px 1fr 40px"><span>${esc(n)}</span><div class="bar"><i style="width:${h/mx*100}%;background:var(--ac)"></i></div><span>${h}</span></div>`).join('')||'<div class="empty">Tidak ada task aktif.</div>'}</div>
-  </div>`;
+  </div>
+  <div class="card" style="margin-top:12px"><h3>Milestone terdekat</h3>${S.mils.filter(m=>m.status!='Selesai'&&(!FP||m.pid==FP)).sort((a,b)=>D(a.date)-D(b.date)).slice(0,5).map(m=>`<div class="bl" style="grid-template-columns:80px 1fr 120px"><b>${esc(pname(m.pid))}</b><span>${esc(m.name)}</span><span style="${D(m.date)<T?'color:var(--bad)':''}">${fmt(m.date)}${D(m.date)<T?' (lewat)':''}</span></div>`).join('')||'<div class="empty">Tidak ada milestone terbuka.</div>'}</div>`;
 }
-function scurve(){
-  const P=S.projects;if(!P.length)return'<div class="empty">Tambahkan proyek dulu.</div>';
+function scurve(P){
+  if(!P.length)return'<div class="empty">Tambahkan proyek dulu.</div>';
   const s=Math.min(...P.map(p=>D(p.start))),e=Math.max(...P.map(p=>D(p.end))),N=24,W=480,H=220,m=30;
   const pl=t=>avg(P.map(p=>Math.max(0,Math.min(1,(t-D(p.start))/(D(p.end)-D(p.start)))*100)));
   const pT=pl(T),k=pT?avg(P.map(p=>+p.progress))/pT:1,X=t=>m+(t-s)/(e-s)*(W-m-8),Y=v=>H-20-v/100*(H-34);
@@ -141,7 +148,7 @@ function scurve(){
   return`<svg viewBox="0 0 ${W} ${H}" style="width:100%">${g}<path d="${a}" fill="none" stroke="#9bb5a8" stroke-width="2" stroke-dasharray="5 4"/><path d="${b}" fill="none" stroke="var(--g)" stroke-width="3"/><line x1="${tx}" x2="${tx}" y1="${Y(100)}" y2="${Y(0)}" stroke="var(--ac)" stroke-dasharray="3 3"/><text x="${tx+4}" y="${Y(100)+10}" font-size="10" fill="var(--ac)">hari ini</text><text x="${m}" y="${H-4}" font-size="10" fill="var(--mu)">${fmt(s)}</text><text x="${W-8}" y="${H-4}" font-size="10" text-anchor="end" fill="var(--mu)">${fmt(e)}</text></svg><div class="sub">Garis putus = rencana · garis hijau = aktual (progres sekarang ${avg(P.map(p=>+p.progress))}% vs rencana ${pT}%)</div>`;
 }
 function proj(){
-  return head('Proyek','Tambah, ubah, dan hapus proyek',`<button class="b" onclick="form('projects')">+ Proyek baru</button>`)+`<div class="card wrap"><table><tr><th>Kode</th><th>Nama</th><th>PM</th><th>Fase</th><th>Periode</th><th>Budget / Aktual</th><th>Progres</th><th>Status</th><th></th></tr>
+  return head('Proyek','Tambah, ubah, dan hapus proyek',`<div class="row"><button class="b s" onclick="csv()">Ekspor CSV</button><button class="b" onclick="form('projects')">+ Proyek baru</button></div>`)+`<div class="card wrap"><table><tr><th>Kode</th><th>Nama</th><th>PM</th><th>Fase</th><th>Periode</th><th>Budget / Aktual</th><th>Progres</th><th>Status</th><th></th></tr>
   ${S.projects.map(p=>{const[c,l]=status(p);return`<tr><td><b>${esc(p.code)}</b></td><td>${esc(p.name)}</td><td>${esc(p.pm)}</td><td>${esc(p.phase)}</td><td>${fmt(p.start)} – ${fmt(p.end)}</td><td>${p.budget} / ${p.actual}</td><td>${p.progress}%</td><td><span class="tag ${c}">${l}</span></td><td><div class="row"><button class="b s" onclick="form('projects','${p.id}')">Ubah</button><button class="b s d" onclick="del('projects','${p.id}')">Hapus</button></div></td></tr>`}).join('')||'<tr><td colspan=9 class="empty">Belum ada proyek. Klik “Proyek baru”.</td></tr>'}</table></div>`;
 }
 function kan(){
@@ -153,17 +160,42 @@ function risk(){
   ${S.risks.map(r=>`<tr><td><b>${esc(pname(r.pid))}</b></td><td>${esc(r.desc)}</td><td><span class="tag ${r.level}">${r.level}</span></td><td>${r.status}</td><td><div class="row"><button class="b s" onclick="form('risks','${r.id}')">Ubah</button><button class="b s d" onclick="del('risks','${r.id}')">Hapus</button></div></td></tr>`).join('')||'<tr><td colspan=5 class="empty">Belum ada risiko tercatat.</td></tr>'}</table></div>`;
 }
 
+function gantt(){
+  const P=S.projects;if(!P.length)return head('Gantt / Roadmap','Jadwal semua proyek')+'<div class="card empty">Belum ada proyek.</div>';
+  const s=Math.min(...P.map(p=>D(p.start))),e=Math.max(...P.map(p=>D(p.end))),W=900,L=70,R=20,H=P.length*30+36,X=t=>L+(t-s)/(e-s)*(W-L-R);
+  let ax='';const d=new Date(s);d.setDate(1);d.setMonth(d.getMonth()+1);
+  for(;d<e;d.setMonth(d.getMonth()+1)){const x=X(+d);ax+=`<line x1="${x}" x2="${x}" y1="22" y2="${H}" stroke="var(--ln)"/><text x="${x+3}" y="14" font-size="10" fill="var(--mu)">${d.toLocaleDateString('id-ID',{month:'short',year:'2-digit'})}</text>`}
+  const col={On:'#2f9e5e',At:'#e8a317',Off:'#d6393b',Done:'#4a6fd0'};
+  const rows=P.map((p,i)=>{const y=30+i*30,x1=X(D(p.start)),w=Math.max(4,X(D(p.end))-x1),c=col[status(p)[0]];return`<text x="4" y="${y+14}" font-size="12" fill="var(--tx)">${esc(p.code)}</text><rect x="${x1}" y="${y}" width="${w}" height="20" rx="4" fill="${c}" opacity=".3"/><rect x="${x1}" y="${y}" width="${w*p.progress/100}" height="20" rx="4" fill="${c}"/><text x="${x1+5}" y="${y+14}" font-size="10" fill="var(--tx)">${p.progress}%</text><title>${esc(p.name)}</title>`}).join('');
+  const ms=S.mils.map(m=>{const i=P.findIndex(p=>p.id==m.pid);if(i<0)return'';const x=X(D(m.date)),y=40+i*30;return`<path d="M${x},${y-9}l7,9l-7,9l-7,-9z" fill="${m.status=='Selesai'?'#4a6fd0':'var(--ac)'}" stroke="var(--pn)"><title>${esc(m.name)} – ${fmt(m.date)}</title></path>`}).join('');
+  const tx=X(Math.min(Math.max(T,s),e));
+  return head('Gantt / Roadmap','Jadwal proyek, progres, dan milestone')+`<div class="card wrap"><svg viewBox="0 0 ${W} ${H}" style="min-width:720px;width:100%">${ax}${rows}${ms}<line x1="${tx}" x2="${tx}" y1="20" y2="${H}" stroke="var(--ac)" stroke-dasharray="3 3"/></svg><div class="sub">Warna bar = status proyek · isi bar = progres · berlian oranye = milestone · berlian biru = milestone selesai · garis putus = hari ini</div></div>`;
+}
+function mil(){
+  const st=m=>m.status=='Selesai'?['Done','Selesai']:D(m.date)<T?['Off','Terlambat']:['On','Rencana'];
+  return head('Milestone','Tonggak penting tiap proyek',`<button class="b" onclick="form('mils')">+ Milestone baru</button>`)+`<div class="card wrap"><table><tr><th>Proyek</th><th>Milestone</th><th>Tanggal</th><th>Status</th><th></th></tr>${[...S.mils].sort((a,b)=>D(a.date)-D(b.date)).map(m=>{const[c,l]=st(m);return`<tr><td><b>${esc(pname(m.pid))}</b></td><td>${esc(m.name)}</td><td>${fmt(m.date)}</td><td><span class="tag ${c}">${l}</span></td><td><div class="row"><button class="b s" onclick="tg('${m.id}')">${m.status=='Selesai'?'Buka lagi':'Tandai selesai'}</button><button class="b s" onclick="form('mils','${m.id}')">Ubah</button><button class="b s d" onclick="del('mils','${m.id}')">Hapus</button></div></td></tr>`}).join('')||'<tr><td colspan=5 class="empty">Belum ada milestone.</td></tr>'}</table></div>`;
+}
+const tg=id=>{const m=S.mils.find(x=>x.id==id);m.status=m.status=='Selesai'?'Rencana':'Selesai';save();render()};
+function csv(){
+  const q=v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
+  const h=['Kode','Nama','PM','Fase','Mulai','Selesai','Budget (juta)','Aktual (juta)','Progres %','Rencana %','Status'];
+  const rw=S.projects.map(p=>[p.code,p.name,p.pm,p.phase,p.start,p.end,p.budget,p.actual,p.progress,planned(p),status(p)[1]]);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[h,...rw].map(x=>x.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download='proyek-'+T.toISOString().slice(0,10)+'.csv';a.click();
+}
+function clr(){if(confirm('Semua proyek, task, risiko, dan milestone akan dihapus. Lanjutkan?')){S={projects:[],tasks:[],risks:[],mils:[]};FP='';save();render()}}
+
 // ---- CRUD ----
 const PO=()=>S.projects.map(p=>[p.id,p.code+' – '+p.name]);
 const F={
- projects:[['Proyek','code','text'],['Nama proyek','name','text'],['Project manager','pm','text'],['Fase','phase','sel',['Inisiasi','Desain','Eksekusi','Pengujian','Penutupan']],['Mulai','start','date'],['Selesai','end','date'],['Budget (juta Rp)','budget','number'],['Biaya aktual (juta Rp)','actual','number'],['Progres (%)','progress','number']],
+ projects:[['Proyek','code','text'],['Nama proyek','name','text'],['Project manager','pm','text'],['Fase','phase','sel',['Inisiasi','Desain','Eksekusi','Pengujian','Penutupan']],['Mulai','start','date'],['Selesai','end','date'],['Budget (juta Rp)','budget','number'],['Biaya aktual (juta Rp)','actual','number'],['Progres (%)','progress','number'],['Progres otomatis dari task','auto','sel',['Tidak','Ya']]],
  tasks:[['Proyek','pid','sel',PO],['Nama task','name','text'],['Penanggung jawab','owner','text'],['Tenggat','due','date'],['Estimasi jam','hours','number'],['Status','status','sel',['Todo','Doing','Done']]],
+ mils:[['Proyek','pid','sel',PO],['Nama milestone','name','text'],['Tanggal','date','date'],['Status','status','sel',['Rencana','Selesai']]],
  risks:[['Proyek','pid','sel',PO],['Deskripsi risiko','desc','text'],['Level','level','sel',['Rendah','Sedang','Tinggi']],['Status','status','sel',['Terbuka','Mitigasi','Selesai']]]
 };
-const NM={projects:'Proyek',tasks:'Task',risks:'Risiko'};
+const NM={projects:'Proyek',tasks:'Task',risks:'Risiko',mils:'Milestone'};
 function form(kind,id){
   if(kind!='projects'&&!S.projects.length)return alert('Tambahkan proyek terlebih dulu.');
-  const o=id?S[kind].find(x=>x.id==id):{start:T.toISOString().slice(0,10),end:T.toISOString().slice(0,10),due:T.toISOString().slice(0,10),status:'Todo',level:'Sedang',phase:'Inisiasi',progress:0,budget:0,actual:0,hours:8};
+  const o=id?S[kind].find(x=>x.id==id):{auto:'Tidak',status:kind=='mils'?'Rencana':'Todo',date:T.toISOString().slice(0,10),start:T.toISOString().slice(0,10),end:T.toISOString().slice(0,10),due:T.toISOString().slice(0,10),level:'Sedang',phase:'Inisiasi',progress:0,budget:0,actual:0,hours:8};
   $('#frm').innerHTML=`<h3 style="margin-top:0">${id?'Ubah':'Tambah'} ${NM[kind]}</h3>`+F[kind].map(([l,k,t,op])=>{
     const v=o[k]??'';if(t=='sel'){const L=typeof op=='function'?op():op.map(x=>[x,x]);return`<label>${l}<select name="${k}">${L.map(([a,b])=>`<option value="${esc(a)}" ${a==v?'selected':''}>${esc(b)}</option>`).join('')}</select></label>`}
     return`<label>${l}<input name="${k}" type="${t}" value="${esc(v)}" required ${t=='number'?'min="0" '+(k=='progress'?'max="100"':''):''}></label>`}).join('')+
@@ -176,12 +208,12 @@ function form(kind,id){
 function del(kind,id){
   if(!confirm('Hapus data ini?'))return;
   S[kind]=S[kind].filter(x=>x.id!=id);
-  if(kind=='projects'){S.tasks=S.tasks.filter(x=>x.pid!=id);S.risks=S.risks.filter(x=>x.pid!=id)}
+  if(kind=='projects'){S.tasks=S.tasks.filter(x=>x.pid!=id);S.risks=S.risks.filter(x=>x.pid!=id);S.mils=S.mils.filter(x=>x.pid!=id);if(FP==id)FP=''}
   save();render();
 }
 function mv(id,d){const t=S.tasks.find(x=>x.id==id),k=['Todo','Doing','Done'];t.status=k[k.indexOf(t.status)+d];save();render()}
 function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='hybrid-pm-'+T.toISOString().slice(0,10)+'.json';a.click()}
-$('#imp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.projects||!d.tasks||!d.risks)throw 0;S=d;save();render()}catch(x){alert('File tidak valid. Gunakan file hasil ekspor aplikasi ini.')}};r.readAsText(f);e.target.value=''};
+$('#imp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.projects||!d.tasks||!d.risks)throw 0;d.mils=d.mils||[];S=d;save();render()}catch(x){alert('File tidak valid. Gunakan file hasil ekspor aplikasi ini.')}};r.readAsText(f);e.target.value=''};
 function reset(){if(confirm('Semua data diganti dengan contoh data. Lanjutkan?')){S=seed();save();render()}}
 (async()=>{
   try{
@@ -189,7 +221,7 @@ function reset(){if(confirm('Semua data diganti dengan contoh data. Lanjutkan?')
     const me=await r.json();
     $('#who').innerHTML=`<div class="row" style="margin-bottom:6px"><img src="${esc(me.avatar)}" alt="" width="26" height="26" style="border-radius:50%"><b>${esc(me.login)}</b></div><a href="/api/auth?a=logout" style="color:#fff;font-size:12px">Keluar</a>`;
     const d=await(await fetch('/api/data')).json();
-    if(d)S=d;else save();
+    if(d)S=d;else save();S.mils=S.mils||[];
     render();
   }catch(e){
     $('#app').innerHTML=`<div class="card" style="max-width:380px;margin:12vh auto;text-align:center"><h2>Hybrid PM</h2><p class="sub">Masuk untuk membuka portofolio proyekmu.</p><a class="b" href="/api/auth?a=login" style="display:inline-block;text-decoration:none">Masuk dengan GitHub</a></div>`;
