@@ -18,15 +18,18 @@ module.exports = async (req, res) => {
     const st = require('crypto').randomBytes(16).toString('hex');
     res.setHeader('Set-Cookie', ck('st', st, 600));
     return res.redirect(302, 'https://github.com/login/oauth/authorize?' + new URLSearchParams({
-      client_id: process.env.GITHUB_ID, redirect_uri: cb, state: st, scope: 'read:user' }));
+      client_id: (process.env.GITHUB_ID || '').trim(), redirect_uri: cb, state: st, scope: 'read:user' }));
   }
   if (a === 'callback') {
     const saved = /(?:^|; )st=([^;]+)/.exec(req.headers.cookie || '');
     if (!saved || saved[1] !== req.query.state || !req.query.code) return res.status(400).send('Login gagal: state tidak cocok. Coba lagi.');
     const t = await (await fetch('https://github.com/login/oauth/access_token', {
       method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ client_id: process.env.GITHUB_ID, client_secret: process.env.GITHUB_SECRET, code: req.query.code, redirect_uri: cb }) })).json();
-    if (!t.access_token) return res.status(400).send('Login gagal: GitHub menolak kode.');
+      body: JSON.stringify({ client_id: (process.env.GITHUB_ID || '').trim(), client_secret: (process.env.GITHUB_SECRET || '').trim(), code: req.query.code, redirect_uri: cb }) })).json();
+    if (!t.access_token) {
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      return res.status(400).send('Login gagal: GitHub menolak kode. Alasan: ' + String(t.error_description || t.error || 'tidak ada detail').slice(0, 200));
+    }
     const g = await (await fetch('https://api.github.com/user', { headers: { Authorization: 'Bearer ' + t.access_token, 'User-Agent': 'hybrid-pm' } })).json();
     const allow = (process.env.ALLOWED_USERS || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean);
     if (allow.length && !allow.includes(String(g.login).toLowerCase())) return res.status(403).send('Akun GitHub ini tidak diizinkan.');
